@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Seguimiento Atlético</title>
+<style>
+  :root {
+    --primary: #e63946;
+    --dark: #1a1a2e;
+    --card: #16213e;
+    --card2: #0f3460;
+    --text: #eaeaea;
+    --muted: #9a9ab0;
+    --green: #06d6a0;
+    --yellow: #ffd166;
+    --orange: #f4a261;
+    --red: #e63946;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    line-height: 1.5;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+  }
+
+  /* HEADER */
+  .top-header {
+    background: linear-gradient(135deg, var(--primary), #9b2335);
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-header .row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .top-header h1 { font-size: 1.1rem; font-weight: 800; }
+  .top-header .date { font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
+  .streak-badge {
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .mini-progress {
+    margin-top: 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .mini-progress-bar {
+    height: 100%;
+    background: var(--yellow);
+    border-radius: 99px;
+    transition: width 0.6s ease;
+  }
+  .mini-progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    opacity: 0.8;
+    margin-top: 4px;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: #0d0d1f;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 10px 4px 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: color 0.2s;
+  }
+  .nav-btn .icon { font-size: 1.3rem; }
+  .nav-btn.active { color: var(--primary); }
+
+  /* PAGES */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .card-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-title span { font-size: 1rem; }
+
+  /* WORKOUT DAY BADGE */
+  .day-pill {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .day-pill.pecho { background: linear-gradient(90deg, #e63946, #9b2335); }
+  .day-pill.espalda { background: linear-gradient(90deg, #0077b6, #023e8a); }
+  .day-pill.piernas { background: linear-gradient(90deg, #2d6a4f, #1b4332); }
+  .day-pill.hombros { background: linear-gradient(90deg, #6a0572, #3d0140); }
+  .day-pill.brazos { background: linear-gradient(90deg, #c77dff, #7b2d8b); }
+  .day-pill.full { background: linear-gradient(90deg, #f4a261, #e76f51); }
+  .day-pill.descanso { background: #0f2040; }
+
+  /* TOGGLE CHECKS */
+  .check-group { display: flex; flex-direction: column; gap: 10px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .check-item:active { transform: scale(0.98); }
+  .check-item.done {
+    border-color: var(--green);
+    background: rgba(6,214,160,0.1);
+  }
+  .check-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .check-item.done .check-icon {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+  .check-label { font-size: 0.92rem; font-weight: 600; flex: 1; }
+  .check-sub { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+
+  /* MEALS */
+  .meal-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+    user-select: none;
+  }
+  .meal-item:active { transform: scale(0.98); }
+  .meal-item.done {
+    border-color: rgba(6,214,160,0.5);
+    background: rgba(6,214,160,0.08);
+  }
+  .meal-time-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--card2);
+    border: 2px solid var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--yellow);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .meal-item.done .meal-time-circle {
+    background: rgba(6,214,160,0.3);
+    border-color: var(--green);
+  }
+  .meal-text { flex: 1; }
+  .meal-name { font-size: 0.88rem; font-weight: 600; }
+  .meal-desc { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+  .meal-kcal { font-size: 0.75rem; color: var(--yellow); font-weight: 700; }
+
+  /* CALORIE SUMMARY */
+  .kcal-summary {
+    background: var(--card2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kcal-total { font-size: 1.4rem; font-weight: 800; }
+  .kcal-label { font-size: 0.72rem; color: var(--muted); }
+  .kcal-target { font-size: 0.8rem; color: var(--muted); text-align: right; }
+
+  /* ALERTS */
+  .alert {
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .alert-danger { background: rgba(230,57,70,0.15); border-left: 4px solid var(--red); }
+  .alert-warning { background: rgba(255,209,102,0.12); border-left: 4px solid var(--yellow); }
+  .alert-success { background: rgba(6,214,160,0.1); border-left: 4px solid var(--green); }
+  .alert-info { background: rgba(15,52,96,0.8); border-left: 4px solid #0077b6; }
+  .alert strong { display: block; margin-bottom: 2px; }
+  .hidden { display: none !important; }
+
+  /* PESO INPUT */
+  .peso-input-wrap {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .peso-input {
+    flex: 1;
+    background: var(--card2);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 1.6rem;
+    font-weight: 700;
+    padding: 12px 16px;
+    width: 100%;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .peso-input:focus { border-color: var(--primary); }
+  .btn-save {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-save:active { opacity: 0.8; }
+
+  /* PROGRESS RING */
+  .progress-ring-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0 16px;
+  }
+  .ring-container { position: relative; width: 130px; height: 130px; }
+  .ring-container svg { transform: rotate(-90deg); }
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-center .ring-val { font-size: 1.6rem; font-weight: 800; color: var(--yellow); }
+  .ring-center .ring-lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+
+  /* WEEK GRID */
+  .week-mini {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .week-day-mini {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .week-day-mini .wdm-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .week-day-mini .wdm-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .week-day-mini .wdm-dot.today { border-color: var(--primary); }
+  .week-day-mini .wdm-dot.full-done { background: var(--green); color: #000; }
+  .week-day-mini .wdm-dot.partial { background: var(--yellow); color: #000; }
+  .week-day-mini .wdm-dot.rest { background: rgba(255,255,255,0.1); color: var(--muted); }
+
+  /* HISTORIAL */
+  .hist-item {
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hist-date { font-size: 0.78rem; color: var(--muted); flex: 1; }
+  .hist-badges { display: flex; gap: 6px; }
+  .badge-sm {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+  .badge-done { background: rgba(6,214,160,0.2); color: var(--green); }
+  .badge-miss { background: rgba(230,57,70,0.15); color: var(--red); }
+
+  /* NOTES */
+  .notes-input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 0.88rem;
+    padding: 10px 14px;
+    resize: none;
+    outline: none;
+    font-family: inherit;
+    line-height: 1.5;
+    transition: border-color 0.2s;
+  }
+  .notes-input:focus { border-color: rgba(255,255,255,0.2); }
+  .notes-input::placeholder { color: var(--muted); }
+
+  /* WEIGHT HISTORY */
+  .weight-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.88rem;
+  }
+  .weight-entry:last-child { border-bottom: none; }
+  .weight-entry .we-date { color: var(--muted); }
+  .weight-entry .we-val { font-weight: 700; font-size: 1rem; }
+  .weight-entry .we-diff { font-size: 0.78rem; font-weight: 600; }
+  .we-diff.down { color: var(--green); }
+  .we-diff.up { color: var(--red); }
+  .we-diff.same { color: var(--muted); }
+
+  /* SECTION DIVIDER */
+  .section-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 16px 0 8px;
+  }
+
+  /* COMPLETION METER */
+  .completion-bar-wrap {
+    background: rgba(0,0,0,0.3);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .completion-bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+  /* MODAL BOTTOM SHEET */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 300;
+    display: none;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: #0d1b2e;
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding-bottom: 48px;
+    animation: slideUp 0.28s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle-wrap {
+    padding: 12px 0 10px;
+    display: flex; justify-content: center;
+    position: sticky; top: 0;
+    background: #0d1b2e; z-index: 1;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .modal-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 99px; }
+  .modal-header {
+    padding: 14px 20px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 { font-size: 1.1rem; font-weight: 800; }
+  .modal-close {
+    background: rgba(255,255,255,0.1); border: none; color: var(--text);
+    border-radius: 50%; width: 32px; height: 32px; font-size: 1rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-trainer-note {
+    margin: 0 16px 4px;
+    background: rgba(6,214,160,0.08);
+    border-left: 3px solid var(--green);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: #a8f0de;
+    line-height: 1.5;
+  }
+  .ex-card {
+    margin: 10px 16px 0;
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+  }
+  .ex-card-header {
+    padding: 14px 14px 10px;
+    display: flex; align-items: flex-start; gap: 10px;
+    cursor: pointer; user-select: none;
+  }
+  .ex-card-header:active { opacity: 0.8; }
+  .ex-emoji { font-size: 1.3rem; width: 32px; text-align: center; flex-shrink: 0; margin-top: 2px; }
+  .ex-info { flex: 1; min-width: 0; }
+  .ex-name-modal { font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
+  .ex-focus { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .ex-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+  .badge-sets { background: rgba(255,255,255,0.1); color: var(--text); font-size: 0.7rem; padding: 3px 9px; border-radius: 99px; font-weight: 700; }
+  .badge-pct { font-size: 0.7rem; padding: 3px 9px; border-radius: 99px; font-weight: 700; }
+  .badge-pct.heavy { background: rgba(230,57,70,0.25); color: #ff8080; }
+  .badge-pct.moderate { background: rgba(255,209,102,0.18); color: var(--yellow); }
+  .badge-pct.light { background: rgba(6,214,160,0.15); color: var(--green); }
+  .badge-pct.bw { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .ex-chevron { font-size: 0.8rem; color: var(--muted); flex-shrink: 0; transition: transform 0.2s; padding-top: 4px; }
+  .ex-card.expanded .ex-chevron { transform: rotate(180deg); }
+  .ex-card.expanded { border-color: rgba(255,255,255,0.14); }
+  .ex-tip {
+    display: none;
+    padding: 0 14px 14px 56px;
+    font-size: 0.82rem; color: #c8d0e0; line-height: 1.65;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 10px;
+  }
+  .ex-tip.open { display: block; }
+  .tip-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--green); font-weight: 700; margin-bottom: 4px; }
+
+  .btn-ver-ejercicios {
+    width: 100%; margin-top: 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text); border-radius: 12px;
+    padding: 12px; font-size: 0.88rem;
+    font-weight: 600; cursor: pointer;
+    display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+  }
+  .btn-ver-ejercicios:active { background: rgba(255,255,255,0.12); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="top-header">
+  <div class="row">
+    <div>
+      <div class="date" id="headerDate"></div>
+      <h1 id="headerDay"></h1>
+    </div>
+    <div class="streak-badge" id="streakBadge">🔥 0 días</div>
+  </div>
+  <div class="mini-progress" style="margin-top:12px;">
+    <div class="mini-progress-bar" id="topProgressBar" style="width:0%"></div>
+  </div>
+  <div class="mini-progress-labels">
+    <span id="topCurrentWeight">90.65 kg</span>
+    <span>Meta: 85 kg</span>
+  </div>
+</div>
+
+<!-- PAGE: HOY -->
+<div class="page active" id="page-hoy">
+
+  <div id="alertFoodLow" class="alert alert-danger hidden" style="margin-top:0; margin-bottom:14px;">
+    <strong>⚠️ ¡Comiste poco hoy!</strong>
+    Las calorías estimadas son muy bajas. Con el entrenamiento que hacés, necesitás mínimo 2.000 kcal para no perder músculo. Marcá más comidas o comé algo ahora.
+  </div>
+
+  <div id="alertFoodGood" class="alert alert-success hidden">
+    <strong>✅ Nutrición en punto</strong>
+    Vas bien con las comidas de hoy. Seguí así.
+  </div>
+
+  <!-- WORKOUT -->
+  <div class="card">
+    <div class="card-title"><span>🏋️</span> Entrenamiento de hoy</div>
+    <div id="todayBadge"></div>
+    <div class="check-group" id="workoutChecks">
+      <div class="check-item" id="check-abs" onclick="toggleCheck('abs')">
+        <div class="check-icon" id="icon-abs">—</div>
+        <div>
+          <div class="check-label">Abdominales 🔥</div>
+          <div class="check-sub">10 min · Circuito A o B según el día</div>
+        </div>
+      </div>
+      <div class="check-item" id="check-workout" onclick="toggleCheck('workout')">
+        <div class="check-icon" id="icon-workout">—</div>
+        <div>
+          <div class="check-label" id="workoutLabel">Entrenamiento</div>
+          <div class="check-sub" id="workoutSub"></div>
+        </div>
+      </div>
+      <div class="check-item" id="check-cardio" onclick="toggleCheck('cardio')">
+        <div class="check-icon" id="icon-cardio">—</div>
+        <div>
+          <div class="check-label">Cardio 🏃</div>
+          <div class="check-sub">Cinta 45 min · 8 km/h · ~450 kcal</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="completion-bar-wrap">
+        <div class="completion-bar" id="workoutBar" style="width:0%; background: var(--green);"></div>
+      </div>
+    </div>
+    <button class="btn-ver-ejercicios" id="btnVerEjercicios" onclick="openModal()">
+      📋 Ver ejercicios del día · series · cargas
+    </button>
+  </div>
+
+  <!-- COMIDAS -->
+  <div class="card">
+    <div class="card-title"><span>🥗</span> Comidas de hoy</div>
+
+    <div class="meal-item" id="meal-0" onclick="toggleMeal(0)">
+      <div class="meal-time-circle">7:00</div>
+      <div class="meal-text">
+        <div class="meal-name">Desayuno / Pre-gym</div>
+        <div class="meal-desc">Huevos + avena + fruta. O tostadas + jamón.</div>
+      </div>
+      <div class="meal-kcal">~450</div>
+    </div>
+
+    <div class="meal-item" id="meal-1" onclick="toggleMeal(1)">
+      <div class="meal-time-circle">10:00</div>
+      <div class="meal-text">
+        <div class="meal-name">Colación</div>
+        <div class="meal-desc">Yogur griego + frutos secos o 1 fruta.</div>
+      </div>
+      <div class="meal-kcal">~200</div>
+    </div>
+
+    <div class="meal-item" id="meal-2" onclick="toggleMeal(2)">
+      <div class="meal-time-circle">13:00</div>
+      <div class="meal-text">
+        <div class="meal-name">Almuerzo (post-gym)</div>
+        <div class="meal-desc">Pollo/carne + arroz integral + verduras.</div>
+      </div>
+      <div class="meal-kcal">~650</div>
+    </div>
+
+    <div class="meal-item" id="meal-3" onclick="toggleMeal(3)">
+      <div class="meal-time-circle">17:00</div>
+      <div class="meal-text">
+        <div class="meal-name">Merienda</div>
+        <div class="meal-desc">Tostadas + atún o pechuga. O whey shake.</div>
+      </div>
+      <div class="meal-kcal">~300</div>
+    </div>
+
+    <div class="meal-item" id="meal-4" onclick="toggleMeal(4)">
+      <div class="meal-time-circle">20:30</div>
+      <div class="meal-text">
+        <div class="meal-name">Cena</div>
+        <div class="meal-desc">Proteína magra + ensalada grande.</div>
+      </div>
+      <div class="meal-kcal">~450</div>
+    </div>
+
+    <div class="kcal-summary">
+      <div>
+        <div class="kcal-total" id="kcalTotal">0</div>
+        <div class="kcal-label">kcal estimadas hoy</div>
+      </div>
+      <div class="kcal-target">
+        <div style="color:var(--text); font-weight:700;">2.200–2.400</div>
+        <div>kcal objetivo</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTAS -->
+  <div class="card">
+    <div class="card-title"><span>📝</span> Nota del día</div>
+    <textarea class="notes-input" id="notesInput" rows="3" placeholder="¿Cómo te sentiste hoy? ¿Alguna PR? ¿Dolor muscular?" oninput="saveNotes()"></textarea>
+  </div>
+
+</div>
+
+<!-- PAGE: SEMANA -->
+<div class="page" id="page-semana">
+
+  <div class="card">
+    <div class="card-title"><span>📅</span> Esta semana</div>
+    <div class="week-mini" id="weekMini"></div>
+  </div>
+
+  <div id="weekDetail"></div>
+
+</div>
+
+<!-- PAGE: PESO -->
+<div class="page" id="page-peso">
+
+  <div class="card">
+    <div class="card-title"><span>⚖️</span> Registrar peso</div>
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">En ayunas · misma báscula · <strong style="color:var(--text);">1 vez por semana</strong></p>
+    <div class="peso-input-wrap">
+      <input type="number" class="peso-input" id="pesoInput" step="0.1" min="60" max="150" placeholder="90.0">
+      <button class="btn-save" onclick="savePeso()">Guardar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📈</span> Progreso</div>
+    <div class="progress-ring-wrap">
+      <div class="ring-container">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="55" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="12"/>
+          <circle cx="65" cy="65" r="55" fill="none" stroke="url(#ringGrad)" stroke-width="12"
+            stroke-linecap="round" stroke-dasharray="345.6" id="ringProgress" stroke-dashoffset="345.6"/>
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:var(--primary)"/>
+              <stop offset="100%" style="stop-color:var(--orange)"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-val" id="ringPct">0%</div>
+          <div class="ring-lbl">completado</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; text-align:center;">
+      <div>
+        <div style="font-size:1.2rem; font-weight:800;" id="statStart">90.65</div>
+        <div style="font-size:0.7rem; color:var(--muted);">Inicio</div>
+      </div>
+      <div>
+        <div style="font-size:1.2rem; font-weight:800; color:var(--yellow);" id="statCurrent">—</div>
+        <div style="font-size:0.7rem; color:var(--muted);">Actual</div>
+      </div>
+      <div>
+        <div style="font-size:1.2rem; font-weight:800; color:var(--green);">85</div>
+        <div style="font-size:0.7rem; color:var(--muted);">Meta</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px; font-size:0.82rem; color:var(--muted); text-align:center;" id="weightTip"></div>
+  </div>
+
+  <div class="card" id="weightHistCard">
+    <div class="card-title"><span>📋</span> Historial de peso</div>
+    <div id="weightHistList"><p style="color:var(--muted); font-size:0.85rem;">Aún no hay registros. Pesate cada lunes o sábado en ayunas.</p></div>
+  </div>
+
+</div>
+
+<!-- PAGE: HISTORIAL -->
+<div class="page" id="page-historial">
+  <div class="card">
+    <div class="card-title"><span>🗓️</span> Últimos 14 días</div>
+    <div id="histList"><p style="color:var(--muted); font-size:0.85rem;">Completá días para ver el historial aquí.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>🔄</span> Acciones</div>
+    <button class="btn-save" style="width:100%; background:#333; margin-bottom:8px;" onclick="exportData()">📤 Exportar datos (JSON)</button>
+    <button class="btn-save" style="width:100%; background:#1a0a0a;" onclick="confirmReset()">🗑️ Resetear todo</button>
+  </div>
+</div>
+
+<!-- MODAL EJERCICIOS -->
+<div class="modal-overlay" id="ejerciciosModal" onclick="handleModalClick(event)">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-handle-wrap"><div class="modal-handle"></div></div>
+    <div class="modal-header">
+      <h2 id="modalTitle">Ejercicios de hoy</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('hoy', this)">
+    <span class="icon">📍</span>
+    Hoy
+  </button>
+  <button class="nav-btn" onclick="showPage('semana', this)">
+    <span class="icon">📅</span>
+    Semana
+  </button>
+  <button class="nav-btn" onclick="showPage('peso', this)">
+    <span class="icon">⚖️</span>
+    Peso
+  </button>
+  <button class="nav-btn" onclick="showPage('historial', this)">
+    <span class="icon">📋</span>
+    Historial
+  </button>
+</nav>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+const START_WEIGHT = 90.65;
+const GOAL_WEIGHT = 85;
+const MEAL_KCAL = [450, 200, 650, 300, 450];
+
+const DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DAYS_SHORT = ['Do','Lu','Ma','Mi','Ju','Vi','Sa'];
+
+const WORKOUTS = {
+  1: { name: 'Pecho', class: 'pecho', exercises: 'Press banca · Press inclinado · Fondos · Aperturas · Poleas' },
+  2: { name: 'Espalda', class: 'espalda', exercises: 'Peso muerto rumano · Dominadas · Remo barra · Polea · Pull-over' },
+  3: { name: 'Piernas', class: 'piernas', exercises: 'Sentadilla · Prensa · Estocadas · Curl femoral · Calf raise' },
+  4: { name: 'Hombros', class: 'hombros', exercises: 'Press militar · Press Arnold · Elevaciones · Pájaros · Encogimientos' },
+  5: { name: 'Brazos', class: 'brazos', exercises: 'Curl EZ · Curl martillo · Concentrado · Press francés · Polea tríceps' },
+  6: { name: 'Full Body', class: 'full', exercises: 'Circuito funcional 3 rondas: Sentadilla · Flexiones · Remo · RDL · Plancha' },
+  0: { name: 'Descanso 😴', class: 'descanso', exercises: 'Caminata suave · Stretching · Movilidad' }
+};
+
+// ─── STORAGE ────────────────────────────────────────────────────────────────
+function getStore() {
+  try { return JSON.parse(localStorage.getItem('atletico_v2') || '{}'); } catch { return {}; }
+}
+function saveStore(data) {
+  localStorage.setItem('atletico_v2', JSON.stringify(data));
+}
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function getDay(key) {
+  const store = getStore();
+  return store[key] || { abs: false, workout: false, cardio: false, meals: [false,false,false,false,false], notes: '' };
+}
+function saveDay(key, data) {
+  const store = getStore();
+  store[key] = data;
+  saveStore(store);
+}
+function getWeights() {
+  try { return JSON.parse(localStorage.getItem('atletico_weights') || '[]'); } catch { return []; }
+}
+function saveWeights(arr) {
+  localStorage.setItem('atletico_weights', JSON.stringify(arr));
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0=Sun
+  const todayKey = getTodayKey();
+  const dayData = getDay(todayKey);
+
+  // Header
+  const dateStr = now.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' });
+  document.getElementById('headerDate').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+  document.getElementById('headerDay').textContent = WORKOUTS[dayOfWeek].name === 'Descanso 😴' ? '😴 Día de descanso' : `💪 ${WORKOUTS[dayOfWeek].name}`;
+
+  // Today badge
+  const w = WORKOUTS[dayOfWeek];
+  document.getElementById('todayBadge').innerHTML = `<div class="day-pill ${w.class}" style="margin-bottom:12px;">${w.name}</div>`;
+
+  // Workout labels
+  document.getElementById('workoutLabel').textContent = dayOfWeek === 0 ? 'Descanso activo' : `Entrenamiento de ${w.name}`;
+  document.getElementById('workoutSub').textContent = w.exercises;
+
+  // Restore checks
+  restoreChecks(dayData);
+  restoreMeals(dayData);
+  document.getElementById('notesInput').value = dayData.notes || '';
+
+  // Notes auto-save already wired
+  updateWorkoutBar(dayData);
+  updateKcal(dayData);
+  updateNutritionAlert(dayData);
+  updateStreak();
+  updateTopProgress();
+  renderWeekPage();
+  renderPesoPage();
+  renderHistPage();
+}
+
+// ─── CHECKS ─────────────────────────────────────────────────────────────────
+function toggleCheck(type) {
+  const key = getTodayKey();
+  const data = getDay(key);
+  data[type] = !data[type];
+  saveDay(key, data);
+  restoreChecks(data);
+  updateWorkoutBar(data);
+  updateStreak();
+  renderWeekPage();
+  renderHistPage();
+}
+
+function restoreChecks(data) {
+  ['abs','workout','cardio'].forEach(t => {
+    const el = document.getElementById(`check-${t}`);
+    const icon = document.getElementById(`icon-${t}`);
+    if (data[t]) {
+      el.classList.add('done');
+      icon.textContent = '✓';
+    } else {
+      el.classList.remove('done');
+      icon.textContent = '—';
+    }
+  });
+}
+
+function updateWorkoutBar(data) {
+  const count = [data.abs, data.workout, data.cardio].filter(Boolean).length;
+  document.getElementById('workoutBar').style.width = `${(count/3)*100}%`;
+}
+
+// ─── MEALS ───────────────────────────────────────────────────────────────────
+function toggleMeal(idx) {
+  const key = getTodayKey();
+  const data = getDay(key);
+  data.meals[idx] = !data.meals[idx];
+  saveDay(key, data);
+  restoreMeals(data);
+  updateKcal(data);
+  updateNutritionAlert(data);
+  renderHistPage();
+}
+
+function restoreMeals(data) {
+  data.meals.forEach((v, i) => {
+    const el = document.getElementById(`meal-${i}`);
+    if (v) el.classList.add('done');
+    else el.classList.remove('done');
+  });
+}
+
+function updateKcal(data) {
+  const total = data.meals.reduce((sum, v, i) => sum + (v ? MEAL_KCAL[i] : 0), 0);
+  document.getElementById('kcalTotal').textContent = total.toLocaleString('es-AR');
+}
+
+function updateNutritionAlert(data) {
+  const total = data.meals.reduce((sum, v, i) => sum + (v ? MEAL_KCAL[i] : 0), 0);
+  const mealCount = data.meals.filter(Boolean).length;
+  const low = document.getElementById('alertFoodLow');
+  const good = document.getElementById('alertFoodGood');
+
+  // Only warn if it's past 14:00 (they've had time to eat)
+  const hour = new Date().getHours();
+  if (hour >= 14 && (total < 1700 || mealCount < 3)) {
+    low.classList.remove('hidden');
+    good.classList.add('hidden');
+  } else if (total >= 2000) {
+    low.classList.add('hidden');
+    good.classList.remove('hidden');
+  } else {
+    low.classList.add('hidden');
+    good.classList.add('hidden');
+  }
+}
+
+// ─── NOTES ───────────────────────────────────────────────────────────────────
+function saveNotes() {
+  const key = getTodayKey();
+  const data = getDay(key);
+  data.notes = document.getElementById('notesInput').value;
+  saveDay(key, data);
+}
+
+// ─── STREAK ──────────────────────────────────────────────────────────────────
+function updateStreak() {
+  const store = getStore();
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 60; i++) {
+    const k = dateKey(d);
+    const day = store[k];
+    const dow = d.getDay();
+    if (dow === 0) { d.setDate(d.getDate()-1); streak++; continue; } // rest days count
+    if (day && (day.workout || day.cardio)) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  document.getElementById('streakBadge').textContent = `🔥 ${streak} día${streak!==1?'s':''}`;
+}
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ─── TOP PROGRESS ─────────────────────────────────────────────────────────────
+function updateTopProgress() {
+  const weights = getWeights();
+  const current = weights.length > 0 ? weights[weights.length-1].w : START_WEIGHT;
+  const pct = Math.max(0, Math.min(100, ((START_WEIGHT - current) / (START_WEIGHT - GOAL_WEIGHT)) * 100));
+  document.getElementById('topProgressBar').style.width = `${pct}%`;
+  document.getElementById('topCurrentWeight').textContent = `${current.toFixed(1)} kg`;
+}
+
+// ─── WEEK PAGE ───────────────────────────────────────────────────────────────
+function renderWeekPage() {
+  const store = getStore();
+  const now = new Date();
+  const todayDow = now.getDay();
+
+  // Find Monday of this week
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (todayDow === 0 ? 6 : todayDow - 1));
+
+  const miniEl = document.getElementById('weekMini');
+  miniEl.innerHTML = '';
+
+  const detailEl = document.getElementById('weekDetail');
+  detailEl.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const dow = d.getDay();
+    const k = dateKey(d);
+    const isToday = dateKey(d) === dateKey(now);
+    const isPast = d <= now;
+
+    const dayData = store[k];
+    const isRest = dow === 0;
+
+    let dotClass = '';
+    let emoji = DAYS_SHORT[dow];
+
+    if (isRest) { dotClass = 'rest'; emoji = '😴'; }
+    else if (dayData) {
+      const done = [dayData.abs, dayData.workout, dayData.cardio].filter(Boolean).length;
+      if (done === 3) { dotClass = 'full-done'; emoji = '✓'; }
+      else if (done > 0) { dotClass = 'partial'; emoji = `${done}/3`; }
+    }
+    if (isToday) dotClass += ' today';
+
+    miniEl.innerHTML += `
+      <div class="week-day-mini">
+        <div class="wdm-label">${DAYS_SHORT[dow]}</div>
+        <div class="wdm-dot ${dotClass}">${emoji}</div>
+        <div style="font-size:0.6rem; color:var(--muted);">${d.getDate()}</div>
+      </div>
+    `;
+
+    // Detail cards
+    const w = WORKOUTS[dow];
+    let mealCount = 0, kcal = 0;
+    if (dayData && dayData.meals) {
+      dayData.meals.forEach((v,idx) => { if(v){mealCount++;kcal+=MEAL_KCAL[idx];} });
+    }
+
+    const workDone = dayData && dayData.workout;
+    const cardioDone = dayData && dayData.cardio;
+    const absDone = dayData && dayData.abs;
+
+    let status = isPast ? (isRest ? '😴 Descanso' : (workDone ? '✅ Completado' : '⬜ Sin registrar')) : '⏳ Pendiente';
+    let borderColor = workDone ? 'var(--green)' : (isRest ? '#0f2040' : 'rgba(255,255,255,0.05)');
+
+    detailEl.innerHTML += `
+      <div class="card" style="border-color:${borderColor}; ${isToday?'border-color:var(--primary);':''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div>
+            <div style="font-size:0.7rem; color:var(--muted);">${DAYS[dow]} ${d.getDate()}</div>
+            <div style="font-weight:700;">${w.name}</div>
+          </div>
+          <div class="day-pill ${w.class}" style="margin:0; font-size:0.72rem; padding:3px 10px;">${status}</div>
+        </div>
+        ${!isRest ? `
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:0.75rem; background:${absDone?'rgba(6,214,160,0.2)':'rgba(255,255,255,0.06)'}; color:${absDone?'var(--green)':'var(--muted)'}; padding:3px 10px; border-radius:99px;">Abs ${absDone?'✓':'○'}</span>
+          <span style="font-size:0.75rem; background:${workDone?'rgba(6,214,160,0.2)':'rgba(255,255,255,0.06)'}; color:${workDone?'var(--green)':'var(--muted)'}; padding:3px 10px; border-radius:99px;">Gym ${workDone?'✓':'○'}</span>
+          <span style="font-size:0.75rem; background:${cardioDone?'rgba(6,214,160,0.2)':'rgba(255,255,255,0.06)'}; color:${cardioDone?'var(--green)':'var(--muted)'}; padding:3px 10px; border-radius:99px;">Cardio ${cardioDone?'✓':'○'}</span>
+          ${dayData ? `<span style="font-size:0.75rem; background:rgba(255,209,102,0.1); color:var(--yellow); padding:3px 10px; border-radius:99px;">${mealCount}/5 comidas · ${kcal} kcal</span>` : ''}
+        </div>
+        ` : '<p style="font-size:0.82rem; color:var(--muted);">Caminata suave · Stretching · Movilidad</p>'}
+        ${dayData && dayData.notes ? `<p style="margin-top:8px; font-size:0.8rem; color:var(--muted); font-style:italic;">"${dayData.notes}"</p>` : ''}
+      </div>
+    `;
+  }
+}
+
+// ─── PESO PAGE ────────────────────────────────────────────────────────────────
+function savePeso() {
+  const val = parseFloat(document.getElementById('pesoInput').value);
+  if (isNaN(val) || val < 40 || val > 200) { alert('Peso inválido'); return; }
+  const weights = getWeights();
+  weights.push({ d: getTodayKey(), w: val });
+  saveWeights(weights);
+  document.getElementById('pesoInput').value = '';
+  renderPesoPage();
+  updateTopProgress();
+}
+
+function renderPesoPage() {
+  const weights = getWeights();
+  const current = weights.length > 0 ? weights[weights.length-1].w : START_WEIGHT;
+  const lost = START_WEIGHT - current;
+  const total = START_WEIGHT - GOAL_WEIGHT;
+  const pct = Math.max(0, Math.min(100, (lost / total) * 100));
+
+  // Ring
+  const circumference = 345.6;
+  const offset = circumference - (pct / 100) * circumference;
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+  document.getElementById('ringPct').textContent = `${Math.round(pct)}%`;
+
+  document.getElementById('statCurrent').textContent = current.toFixed(1);
+
+  // Tip
+  let tip = '';
+  if (lost <= 0) tip = '¡Empezá a registrar tu peso cada semana para ver el progreso!';
+  else if (lost >= total) tip = '🎉 ¡Objetivo alcanzado! Podés ajustar la meta si querés seguir.';
+  else {
+    const remaining = (current - GOAL_WEIGHT).toFixed(1);
+    const weeks = Math.ceil(remaining / 0.5);
+    tip = `Te faltan ${remaining} kg · A ritmo de 0.5kg/semana: ~${weeks} semanas más.`;
+  }
+  document.getElementById('weightTip').textContent = tip;
+
+  // History list
+  const listEl = document.getElementById('weightHistList');
+  if (weights.length === 0) {
+    listEl.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">Aún no hay registros.</p>';
+    return;
+  }
+  listEl.innerHTML = [...weights].reverse().map((entry, i, arr) => {
+    const prev = arr[i+1];
+    const diff = prev ? (entry.w - prev.w) : null;
+    let diffHtml = '';
+    if (diff !== null) {
+      const cls = diff < 0 ? 'down' : diff > 0 ? 'up' : 'same';
+      const sign = diff < 0 ? '' : '+';
+      diffHtml = `<span class="we-diff ${cls}">${sign}${diff.toFixed(1)} kg</span>`;
+    }
+    return `<div class="weight-entry">
+      <span class="we-date">${formatDateKey(entry.d)}</span>
+      <span class="we-val">${entry.w.toFixed(1)} kg</span>
+      ${diffHtml}
+    </div>`;
+  }).join('');
+}
+
+function formatDateKey(k) {
+  if (!k) return '';
+  const [y,m,d] = k.split('-');
+  const date = new Date(y,m-1,d);
+  return date.toLocaleDateString('es-AR', {day:'numeric', month:'short', year:'numeric'});
+}
+
+// ─── HISTORIAL PAGE ───────────────────────────────────────────────────────────
+function renderHistPage() {
+  const store = getStore();
+  const keys = Object.keys(store).sort().reverse().slice(0, 14);
+  const el = document.getElementById('histList');
+  if (keys.length === 0) {
+    el.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">Completá días para ver el historial.</p>';
+    return;
+  }
+  el.innerHTML = keys.map(k => {
+    const data = store[k];
+    const mealCount = data.meals ? data.meals.filter(Boolean).length : 0;
+    const kcal = data.meals ? data.meals.reduce((s,v,i)=>s+(v?MEAL_KCAL[i]:0),0) : 0;
+    const worked = data.workout || data.cardio;
+    const d = new Date(k+'T12:00:00');
+    const dow = d.getDay();
+    return `<div class="hist-item">
+      <div>
+        <div style="font-size:0.88rem; font-weight:600;">${DAYS[dow]} · ${WORKOUTS[dow].name}</div>
+        <div class="hist-date">${formatDateKey(k)}</div>
+      </div>
+      <div class="hist-badges">
+        <span class="badge-sm ${worked?'badge-done':'badge-miss'}">${worked?'💪 Gym':'—'}</span>
+        <span class="badge-sm ${mealCount>=4?'badge-done':mealCount>=2?'':'badge-miss'}" style="${mealCount<4&&mealCount>=2?'background:rgba(255,209,102,0.15);color:var(--yellow)':''}">
+          🍽 ${mealCount}/5 · ${kcal}kcal
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── EXPORT / RESET ───────────────────────────────────────────────────────────
+function exportData() {
+  const data = {
+    days: getStore(),
+    weights: getWeights(),
+    exportDate: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `atletico_backup_${getTodayKey()}.json`;
+  a.click();
+}
+
+function confirmReset() {
+  if (confirm('¿Seguro que querés borrar TODOS los datos? Esta acción no se puede deshacer.')) {
+    localStorage.removeItem('atletico_v2');
+    localStorage.removeItem('atletico_weights');
+    location.reload();
+  }
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+  if (name === 'semana') renderWeekPage();
+  if (name === 'peso') renderPesoPage();
+  if (name === 'historial') renderHistPage();
+}
+
+// ─── EXERCISE DATABASE ────────────────────────────────────────────────────────
+// pct class: heavy=70%+, moderate=50-69%, light=<50%, bw=bodyweight/isometric
+const EXERCISE_DB = {
+  1: {
+    title: '🏋️ Pecho — Lunes',
+    trainerNote: 'El pecho es el grupo más sobreentrenado del gym. La clave es la conexión mente-músculo: sentí que el pectoral hace el trabajo, no los hombros ni los brazos.',
+    exercises: [
+      { emoji:'🔴', name:'Press banca plano con barra', sets:4, reps:'8–10', pct:'70–75%', pctClass:'heavy',
+        focus:'Pectoral mayor · Deltoides anterior · Tríceps',
+        tip:'Escápulas retraídas y pegadas al banco durante todo el movimiento. La barra baja al esternón medio, no al cuello. Bajada controlada 2–3 seg, empuje explosivo. Las últimas 2 reps deben costar — si no, subí el peso.' },
+      { emoji:'📐', name:'Press banca inclinado con mancuernas', sets:3, reps:'10–12', pct:'65–70%', pctClass:'heavy',
+        focus:'Pectoral superior · Deltoides anterior',
+        tip:'Banco a 30–45°. Codos a 45° del torso, no perpendiculares al cuerpo. El rango completo hacia abajo estira la parte alta del pectoral. No bloquees los codos arriba — mantené tensión constante.' },
+      { emoji:'⬇️', name:'Fondos en paralelas (pecho)', sets:3, reps:'10–12', pct:'Peso corporal', pctClass:'bw',
+        focus:'Pectoral inferior · Tríceps · Deltoides',
+        tip:'Inclinarte hacia adelante activa el pecho; erguido activa más tríceps. Bajá hasta que el codo supere el hombro. Si hacés 12 reps fácil, añadí lastre con cinturón o mochila con disco.' },
+      { emoji:'🦅', name:'Aperturas con mancuernas', sets:3, reps:'12–15', pct:'50–55%', pctClass:'moderate',
+        focus:'Pectoral mayor (estiramiento) · Deltoides anterior',
+        tip:'Codos ligeramente flexionados durante todo el arco — nunca los extendás. Bajá hasta sentir un buen estiramiento en el pecho. Si sentís el hombro, bajaste demasiado. El movimiento es un abrazo amplio, no un press.' },
+      { emoji:'🔀', name:'Cruce de poleas (cable crossover)', sets:3, reps:'15', pct:'40–50%', pctClass:'light',
+        focus:'Pectoral mayor · Contracción máxima',
+        tip:'La polea alta trabaja el pecho bajo, la polea baja trabaja el pecho alto. Al cruzar las manos al final, apretá el pectoral 1 segundo. El objetivo de este ejercicio es la congestión y definición, no el peso.' },
+    ]
+  },
+  2: {
+    title: '🔱 Espalda — Martes',
+    trainerNote: 'La espalda es el grupo más difícil de sentir. Antes de cada serie, pensá en empujar los codos hacia el suelo y hacia atrás. Eso activa el dorsal.',
+    exercises: [
+      { emoji:'🔱', name:'Peso muerto rumano', sets:4, reps:'6–8', pct:'75–80%', pctClass:'heavy',
+        focus:'Isquiotibiales · Glúteos · Erectores · Espalda baja',
+        tip:'Espalda neutra siempre — jamás redondees la lumbar. La barra roza las piernas en todo el descenso. Empujá las caderas hacia atrás, no doblés las rodillas. Sentís tensión en isquiotibiales = correcto. Este es el ejercicio más técnico de la semana.' },
+      { emoji:'🔝', name:'Dominadas (o jalón al pecho)', sets:4, reps:'8–10', pct:'Peso corporal / 70–75%', pctClass:'bw',
+        focus:'Dorsal ancho · Romboides · Bíceps',
+        tip:'Iniciá el movimiento retrayendo las escápulas antes de doblar los codos. Codos hacia abajo y atrás durante la subida. Si no llegás a 8 dominadas, hacé jalón al pecho con la misma técnica e intensidad.' },
+      { emoji:'🚣', name:'Remo con barra', sets:3, reps:'10', pct:'70–75%', pctClass:'heavy',
+        focus:'Dorsal · Romboides · Trapecio medio · Bíceps',
+        tip:'Torso a 45°, espalda plana. La barra sube hacia el ombligo, no al pecho. Codos pegados al cuerpo para mayor activación del dorsal. Apretá la espalda 1 segundo en la contracción máxima.' },
+      { emoji:'↩️', name:'Remo en polea baja', sets:3, reps:'12', pct:'65–70%', pctClass:'heavy',
+        focus:'Dorsal · Trapecio · Romboides',
+        tip:'No balancees el torso para ayudarte — si lo hacés, bajá el peso. Estirá completamente al frente (escápulas hacia adelante) y contraé completamente atrás (escápulas juntas). El rango completo es clave.' },
+      { emoji:'🌙', name:'Pull-over con mancuerna', sets:3, reps:'12–15', pct:'50–60%', pctClass:'moderate',
+        focus:'Dorsal · Serrato · Pectoral (estiramiento)',
+        tip:'Banco transversal, solo los hombros apoyados. Bajá la mancuerna en arco detrás de la cabeza con codos semiflexionados. Excelente para expandir la caja torácica y uno de los pocos ejercicios que trabaja el serrato.' },
+    ]
+  },
+  3: {
+    title: '🦵 Piernas — Miércoles',
+    trainerNote: 'El día de piernas es el más difícil mentalmente. Recordá: el cuádriceps es el grupo muscular más grande del cuerpo — entrenarlo intenso quema más calorías que cualquier otro día.',
+    exercises: [
+      { emoji:'🏔️', name:'Sentadilla libre con barra', sets:4, reps:'8–10', pct:'70–75%', pctClass:'heavy',
+        focus:'Cuádriceps · Glúteos · Isquios · Core',
+        tip:'Barra en el trapecio medio. Pies a ancho de hombros, puntas 15–30° afuera. Rodillas siempre en dirección a los pies. Bajá hasta paralelo o más — media sentadilla no activa el glúteo. Core apretado durante todo el movimiento.' },
+      { emoji:'🦵', name:'Prensa de piernas', sets:3, reps:'12', pct:'65–70%', pctClass:'heavy',
+        focus:'Cuádriceps · Glúteos · Isquiotibiales',
+        tip:'No bloquees las rodillas arriba. Pies altos en la plataforma = más glúteo e isquios. Pies bajos = más cuádriceps. Bajá hasta 90° en la rodilla sin que la zona lumbar se despegue del respaldo.' },
+      { emoji:'🚶', name:'Estocadas caminando', sets:3, reps:'12 c/u', pct:'50–60%', pctClass:'moderate',
+        focus:'Cuádriceps · Glúteos · Isquios · Estabilizadores',
+        tip:'Paso largo, rodilla delantera no pasa la punta del pie. La rodilla trasera casi toca el suelo. Con mancuernas en cada mano. Este ejercicio tiene alto valor funcional y activa glúteo mejor que la prensa.' },
+      { emoji:'🔄', name:'Curl femoral en máquina', sets:3, reps:'12–15', pct:'60–65%', pctClass:'moderate',
+        focus:'Isquiotibiales · Glúteo',
+        tip:'Caderas pegadas al banco durante todo el movimiento. Contraé los isquios completamente y bajá lento — 3 segundos en la fase excéntrica. Más tiempo bajo tensión = más estímulo muscular en isquios.' },
+      { emoji:'🦶', name:'Gemelos de pie (calf raise)', sets:4, reps:'15–20', pct:'60–70%', pctClass:'moderate',
+        focus:'Gastrocnemio · Sóleo',
+        tip:'Rango completo siempre: bajá el talón por debajo del escalón para estirar, subí en punta máxima. Los gemelos son resistentes — necesitan alto volumen. Hacelo lento y sentí el estiramiento abajo.' },
+    ]
+  },
+  4: {
+    title: '💪 Hombros — Jueves',
+    trainerNote: 'Los hombros tienen 3 haces (anterior, medial, posterior) y necesitan estímulo en los 3. El error más común es descuidar el posterior y sobrecargar el anterior con demasiados presses.',
+    exercises: [
+      { emoji:'🏛️', name:'Press militar con barra (de pie)', sets:4, reps:'8–10', pct:'65–70%', pctClass:'heavy',
+        focus:'Deltoides anterior y medial · Tríceps · Trapecio',
+        tip:'Core apretado, glúteos contraídos — evitás hiperlordosis lumbar. La barra pasa frente a la cara (no detrás de la nuca, eso daña el cuello). Empuje vertical explosivo, bajada controlada bajo el mentón.' },
+      { emoji:'🔁', name:'Press Arnold con mancuernas', sets:3, reps:'12', pct:'60–65%', pctClass:'moderate',
+        focus:'Deltoides (los 3 haces) · Tríceps',
+        tip:'Empezás con palmas hacia vos (como curl de bíceps), rotás durante el empuje terminando con palmas afuera. La rotación activa los 3 haces del deltoides en un solo movimiento. Hacelo lento y controlado.' },
+      { emoji:'✈️', name:'Elevaciones laterales', sets:4, reps:'15', pct:'25–35%', pctClass:'light',
+        focus:'Deltoides medial · Amplitud de hombros',
+        tip:'El ejercicio más mal ejecutado del gym. Peso LIGERO — si ves a alguien usando mucho peso, está mal. Codos ligeramente flexionados. Subí hasta paralelo, no más. Meñique levemente arriba (como vaciando un vaso). Control total en la bajada.' },
+      { emoji:'⬆️', name:'Elevaciones frontales alternas', sets:3, reps:'12', pct:'30–40%', pctClass:'light',
+        focus:'Deltoides anterior',
+        tip:'Sin balanceo del cuerpo. Subí hasta paralelo al suelo, no más. Alternado permite mayor control por rep. El deltoides anterior ya se activa mucho en los presses, así que el peso no necesita ser alto.' },
+      { emoji:'🦜', name:'Pájaros (deltoides posterior)', sets:3, reps:'15', pct:'25–35%', pctClass:'light',
+        focus:'Deltoides posterior · Romboides · Trapecio medio',
+        tip:'Torso paralelo al suelo o sentado muy inclinado. Codos ligeramente doblados. Abrí pensando en juntar las escápulas, no solo en subir los brazos. El deltoides posterior es el más olvidado y el que da espesor real al hombro.' },
+      { emoji:'🔺', name:'Encogimientos (trapecio)', sets:3, reps:'15', pct:'60–70%', pctClass:'moderate',
+        focus:'Trapecio superior',
+        tip:'Subí los hombros directo hacia las orejas — no rotés hacia adelante ni atrás. Aguantá 1 segundo en la contracción máxima. No necesitás peso exagerado, la contracción limpia es lo que desarrolla el trapecio.' },
+    ]
+  },
+  5: {
+    title: '💪 Brazos — Viernes',
+    trainerNote: 'El último día de la semana de pesos. Los brazos responden muy bien al tiempo bajo tensión — priorizá la bajada lenta sobre el peso alto. Codos fijos en todos los ejercicios de bíceps.',
+    exercises: [
+      { emoji:'💪', name:'Curl con barra Z (EZ bar)', sets:4, reps:'10–12', pct:'65–70%', pctClass:'heavy',
+        focus:'Bíceps braquial · Braquiorradial',
+        tip:'Codos fijos al costado del cuerpo — no los adelantes para ayudarte. No balancees la espalda. Bajá en 3 segundos (excéntrico). La barra EZ reduce el estrés en las muñecas respecto a la barra recta.' },
+      { emoji:'🔨', name:'Curl martillo con mancuernas', sets:3, reps:'12', pct:'60–65%', pctClass:'moderate',
+        focus:'Braquialis · Braquiorradial · Bíceps',
+        tip:'Agarre neutro (pulgar arriba). El braquialis es el músculo que está debajo del bíceps — cuando crece, empuja el bíceps hacia arriba dándole más tamaño y pico. Podés hacerlo alternado o simultáneo.' },
+      { emoji:'🎯', name:'Curl concentrado', sets:3, reps:'12', pct:'55–60%', pctClass:'moderate',
+        focus:'Bíceps (cabeza larga) · Pico del bíceps',
+        tip:'Codo apoyado en el muslo interno. Contracción máxima arriba con supinación de la muñeca. Sin ayuda de la espalda. Ideal para aislar y desarrollar el pico. Hacelo muy lento — es un ejercicio de calidad, no cantidad.' },
+      { emoji:'🇫🇷', name:'Press francés con barra EZ', sets:4, reps:'10–12', pct:'60–65%', pctClass:'moderate',
+        focus:'Tríceps (cabeza larga principalmente)',
+        tip:'Acostado. La barra baja hacia la frente o ligeramente detrás de la cabeza (más rango = más cabeza larga). Solo se mueve el antebrazo — los codos apuntan al techo siempre. La cabeza larga es 2/3 del volumen del tríceps.' },
+      { emoji:'🪢', name:'Extensión en polea alta (cuerda)', sets:3, reps:'15', pct:'50–55%', pctClass:'moderate',
+        focus:'Tríceps (los 3 haces) · Definición',
+        tip:'Inclinate levemente hacia adelante. Al final del movimiento separás las puntas de la cuerda hacia afuera para maximizar la contracción de los 3 haces. Codos fijos al costado, solo se mueve el antebrazo.' },
+      { emoji:'🪑', name:'Fondos en banco (tríceps)', sets:3, reps:'12', pct:'Peso corporal', pctClass:'bw',
+        focus:'Tríceps · Deltoides anterior',
+        tip:'Manos detrás en el banco, dedos apuntando hacia adelante. Pies extendidos para más dificultad. Bajá hasta 90° en el codo — espalda cerca del banco. Si es muy fácil, colocá un disco en los muslos.' },
+    ]
+  },
+  6: {
+    title: '⚡ Full Body — Sábado',
+    trainerNote: 'Hoy es circuito funcional: hacés los 5 ejercicios seguidos sin descanso entre ellos. Descansás 90 seg entre rondas. El objetivo es mantener un ritmo alto, no el peso máximo. Quema grasa y mejora la capacidad cardiovascular.',
+    exercises: [
+      { emoji:'⬇️', name:'Sentadilla con peso corporal', sets:3, reps:'15', pct:'Peso corporal', pctClass:'bw',
+        focus:'Cuádriceps · Glúteos · Movilidad general',
+        tip:'Sin descanso — es el arranque del circuito. Ritmo constante. Profundidad total. Si el circuito se vuelve muy fácil, podés hacerlo con una mochila con peso.' },
+      { emoji:'⬇️', name:'Flexiones', sets:3, reps:'12', pct:'Peso corporal', pctClass:'bw',
+        focus:'Pectoral · Tríceps · Core',
+        tip:'Cuerpo rígido de cabeza a talones — no dejes caer la cadera. Pecho toca el suelo. Si fallás antes de 12 reps, continuás al siguiente ejercicio sin romper el circuito.' },
+      { emoji:'🔙', name:'Remo TRX o mancuerna', sets:3, reps:'12', pct:'50–60%', pctClass:'moderate',
+        focus:'Dorsal · Bíceps · Romboides',
+        tip:'TRX: cuerpo inclinado, jalás el pecho hacia las manos. Mancuerna: apoyo en banco, espalda paralela al suelo, codo atrás y arriba. El único ejercicio de tirar del día.' },
+      { emoji:'🔱', name:'Peso muerto rumano (liviano)', sets:3, reps:'15', pct:'50–55%', pctClass:'moderate',
+        focus:'Isquiotibiales · Glúteos · Espalda baja',
+        tip:'Más liviano que el martes. El objetivo hoy es activación, movilidad y quema calórica, no fuerza máxima. Movimiento limpio y controlado. Aprovechá para perfeccionar la técnica.' },
+      { emoji:'📐', name:'Plancha lateral', sets:3, reps:'30 seg c/u', pct:'Isométrico', pctClass:'bw',
+        focus:'Oblicuos · Cuadrado lumbar · Estabilizadores',
+        tip:'Cadera arriba, cuerpo en línea recta de cabeza a talones. Si es fácil, levantá la pierna de arriba. Activás el cuadrado lumbar y el oblicuo externo — clave para la estabilidad de la cintura y la prevención de lesiones.' },
+    ]
+  },
+  0: {
+    title: '😴 Descanso Activo — Domingo',
+    trainerNote: 'El descanso NO es perder el día. Es parte del plan. El músculo crece durante la recuperación, no durante el entrenamiento. Hoy protegés todo el trabajo de la semana.',
+    exercises: [
+      { emoji:'🚶', name:'Caminata suave', sets:1, reps:'30–40 min', pct:'Muy baja intensidad', pctClass:'bw',
+        focus:'Circulación · Recuperación activa',
+        tip:'Paso tranquilo, sin apuro. Acelera la circulación sanguínea para remover el ácido láctico de los músculos y reducir el dolor. No es cardio, es recuperación.' },
+      { emoji:'🧘', name:'Stretching (estiramiento estático)', sets:1, reps:'20–30 min', pct:'Sin carga', pctClass:'bw',
+        focus:'Flexibilidad · Prevención de lesiones',
+        tip:'Mantén cada posición 30–45 segundos. Enfocate en los grupos que más trabajaste: pecho, espalda, cuádriceps, isquios. El estiramiento estático es más efectivo post-entrenamiento o en días de descanso.' },
+      { emoji:'🔄', name:'Movilidad de caderas y hombros', sets:2, reps:'10 rotaciones c/u', pct:'Sin carga', pctClass:'bw',
+        focus:'Rango de movimiento · Articulaciones',
+        tip:'Círculos de cadera, rotaciones de hombro, movilidad torácica. Estos movimientos mantienen las articulaciones saludables y mejoran el rendimiento en los ejercicios de la semana siguiente.' },
+    ]
+  }
+};
+
+// ─── MODAL FUNCTIONS ──────────────────────────────────────────────────────────
+function openModal() {
+  const dow = new Date().getDay();
+  const data = EXERCISE_DB[dow];
+  if (!data) return;
+
+  document.getElementById('modalTitle').textContent = data.title;
+
+  let html = `<div class="modal-trainer-note">🎙️ <strong>Entrenador:</strong> ${data.trainerNote}</div>`;
+
+  data.exercises.forEach((ex, i) => {
+    html += `
+      <div class="ex-card" id="excard-${i}" onclick="toggleExCard(${i})">
+        <div class="ex-card-header">
+          <div class="ex-emoji">${ex.emoji}</div>
+          <div class="ex-info">
+            <div class="ex-name-modal">${ex.name}</div>
+            <div class="ex-focus">${ex.focus}</div>
+            <div class="ex-badges">
+              <span class="badge-sets">${ex.sets} × ${ex.reps}</span>
+              <span class="badge-pct ${ex.pctClass}">${ex.pct} 1RM</span>
+            </div>
+          </div>
+          <div class="ex-chevron">▼</div>
+        </div>
+        <div class="ex-tip" id="extip-${i}">
+          <div class="tip-label">💬 Consejo técnico</div>
+          ${ex.tip}
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('ejerciciosModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('ejerciciosModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function handleModalClick(e) {
+  if (e.target === document.getElementById('ejerciciosModal')) closeModal();
+}
+
+function toggleExCard(i) {
+  const card = document.getElementById(`excard-${i}`);
+  const tip = document.getElementById(`extip-${i}`);
+  const isOpen = card.classList.contains('expanded');
+  // Close all
+  document.querySelectorAll('.ex-card').forEach(c => c.classList.remove('expanded'));
+  document.querySelectorAll('.ex-tip').forEach(t => t.classList.remove('open'));
+  // Open clicked if was closed
+  if (!isOpen) { card.classList.add('expanded'); tip.classList.add('open'); }
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
